@@ -1,24 +1,25 @@
-FROM node:alpine as base
+FROM node:26-alpine AS base
 
 # ---- install dependencies ----------------------------------------------------
 
-FROM base as deps
+FROM base AS deps
 WORKDIR /app
 
-COPY package.json yarn.lock ./
-RUN yarn --frozen-lockfile
+# keep in sync with "packageManager" in package.json
+RUN npm install -g pnpm@12.30.1
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 # ---- build source ------------------------------------------------------------
 
-FROM base AS builder
-WORKDIR /app
+FROM deps AS builder
 
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED 1
 
-RUN yarn build
+RUN pnpm build
 
 # ---- build image -------------------------------------------------------------
 
