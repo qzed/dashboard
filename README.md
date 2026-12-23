@@ -79,6 +79,7 @@ When running via Docker, the app runs in `/app` and expects the `apps.yaml` conf
 
 ### Build and run from source (without Docker)
 
+You only need [pnpm](https://pnpm.io/installation), which downloads the required Node.js version by itself.
 To build and run from source, run
 ```
 pnpm install
