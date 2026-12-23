@@ -1,3 +1,10 @@
+hosts:
+  nas:
+    address: "nas.local"
+    mac: "00:00:5e:00:53:01"
+    suspend:
+      user: "power"
+
 categories:
   - name: "Home-Automation"
     items:
@@ -17,6 +24,7 @@ categories:
         icon: "analytics"
 
   - name: "NAS"
+    host: "nas"
     items:
       - name: "Cockpit"
         text: "nas.local:9090"

@@ -2,7 +2,7 @@ import AppCategory from "@/components/AppCategory";
 
 export default function AppDashboard({ cfg }: { cfg: AppConfig }) {
     const categories = cfg.categories.map((c: AppCategoryProps) => {
-        return <AppCategory key={c.name} name={c.name} entries={c.items} />
+        return <AppCategory key={c.name} name={c.name} entries={c.items} hostId={c.host} host={c.host ? cfg.hosts?.[c.host] : undefined} />
     })
 
     if (categories.length === 0) {
