@@ -81,13 +81,13 @@ When running via Docker, the app runs in `/app` and expects the `apps.yaml` conf
 
 To build and run from source, run
 ```
-yarn install
-yarn build
-yarn run
+pnpm install
+pnpm build
+pnpm start
 ```
 To debug and develop, run
 ```
-yarn dev
+pnpm dev
 ```
 
 ## Configuration
