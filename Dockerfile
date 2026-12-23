@@ -29,6 +29,9 @@ WORKDIR /app
 ENV NODE_ENV production
 ENV NEXT_TELEMETRY_DISABLED 1
 
+# used for suspending hosts
+RUN apk add --no-cache openssh-client-default
+
 RUN mkdir ./.next
 RUN chown node:node ./.next
 

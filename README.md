@@ -2,6 +2,7 @@
 
 A very basic homelab dashboard, allowing you to display links to all your services on one simple page.
 Configured via yaml.
+Can optionally show the status of your servers, wake them via Wake-on-LAN, and suspend them via SSH.
 No fancy stuff, no other extras.
 
 ## Preview
@@ -101,3 +102,89 @@ Each app entry can be configured via the following properties:
 - `text`: Smaller additional text (this could, for example, display the URL)
 - `url`: The URL to link to
 - `icon`: The icon to display. A list of supported icon names can be found [here](https://marella.me/material-symbols/demo/#rounded).
+
+### Hosts
+
+Hosts are optional.
+They are defined in the top-level `hosts` section and assigned to a category via its `host` property.
+The category header then shows the status of that host, with buttons to wake or suspend it if configured.
+
+```yaml
+hosts:
+  router:
+    address: "192.0.2.1"            # status only
+
+  nas:
+    address: "192.0.2.3"
+    mac: "00:00:5e:00:53:01"        # enables wake
+    wakeAddress: "192.0.2.255"
+    suspend:                        # enables suspend
+      user: "power"
+
+categories:
+  - name: "NAS"
+    host: "nas"
+    items: []
+```
+
+- `address`: Address of the host
+- `port`: TCP port used for the status check (default: `22`). The host is online if it accepts connections on this port.
+- `mac`: MAC address for Wake-on-LAN
+- `wakeAddress`: Where to send the Wake-on-LAN packet (default: `255.255.255.255`)
+- `suspend.user`: SSH user
+- `suspend.port`: SSH port (default: `22`)
+- `suspend.key`: Path to the private SSH key (default: `/run/secrets/power-key`)
+
+> [!WARNING]
+> The dashboard has no authentication.
+> Anyone who can access it can wake and suspend the configured hosts.
+
+#### Wake-on-LAN from a container
+
+Broadcasts sent from a bridge network do not reach the LAN.
+To solve this, attach the container to an additional macvlan network.
+Example for Podman Quadlet, with the LAN interface `eth0`:
+
+```ini
+# wol.network
+[Network]
+NetworkName=wol
+Driver=macvlan
+Options=parent=eth0
+Options=no_default_route=true
+Subnet=192.0.2.248/29
+```
+
+```ini
+# dashboard.container (or dashboard.pod, if you are using a pod)
+Network=podman
+Network=wol.network
+```
+
+Set `wakeAddress` to the broadcast address of that subnet, here `192.0.2.255`.
+Use a small subnet with unused addresses.
+Do not use your full LAN subnet, as replies to LAN clients would then be sent via the wrong interface.
+
+#### Suspend via SSH
+
+The dashboard connects via SSH and relies on a forced command, so that its key cannot be used for anything else.
+On the host that should be suspended, create a user (here `power`) with the following `~/.ssh/authorized_keys`:
+
+```
+restrict,command="sudo -n /usr/bin/systemctl --no-block hybrid-sleep" ssh-ed25519 AAAA...
+```
+
+and allow that command in `/etc/sudoers.d/power`:
+
+```
+power ALL=(root) NOPASSWD: /usr/bin/systemctl --no-block hybrid-sleep
+```
+
+Provide the private key to the container as a secret that is readable by the `node` user:
+
+```ini
+# dashboard.container
+Secret=power-key,type=mount,uid=1000,gid=1000,mode=0400
+```
+
+The public host key of the server must be listed in `known_hosts`, placed next to `apps.yaml`.
