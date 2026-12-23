@@ -1,4 +1,7 @@
 hosts:
+  homeassistant:
+    address: "homeassistant.local"
+
   nas:
     address: "nas.local"
     mac: "00:00:5e:00:53:01"
@@ -7,6 +10,7 @@ hosts:
 
 categories:
   - name: "Home-Automation"
+    host: "homeassistant"
     items:
       - name: "Cockpit"
         text: "homeassistant.local:9090"
