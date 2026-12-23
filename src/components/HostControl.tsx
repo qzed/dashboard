@@ -106,7 +106,7 @@ export default function HostControl({ id, canWake, canSuspend }: { id: string, c
             className="flex items-center gap-1 text-slate-400 hover:text-slate-100 transition cursor-pointer"
             onClick={() => trigger(action)}
         >
-            <span aria-hidden="true" className="text-lg material-symbols-rounded">{ACTIONS[action].icon}</span>
+            <span aria-hidden="true" className="text-base/none! material-symbols-rounded">{ACTIONS[action].icon}</span>
             {ACTIONS[action].label}
         </button>}
         <span role="status" className="flex items-center gap-2">
