@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { suspend, wake } from '@/app/actions';
+import ConfirmDialog from '@/components/ConfirmDialog';
 
 const POLL_INTERVAL_MS = 10_000;
 const POLL_INTERVAL_PENDING_MS = 3_000;
@@ -13,6 +14,8 @@ const ACTIONS = {
     wake: { run: wake, target: 'online', label: 'Wake', icon: 'power_settings_new', pending: 'Waking…' },
     suspend: { run: suspend, target: 'offline', label: 'Suspend', icon: 'bedtime', pending: 'Suspending…' },
 } as const;
+
+const STATUS_LABELS = { online: 'Online', offline: 'Offline', unknown: 'Unknown' } as const;
 
 async function fetchStatus(id: string): Promise<HostStatus | undefined> {
     try {
@@ -27,6 +30,7 @@ export default function HostControl({ id, canWake, canSuspend }: { id: string, c
     const [status, setStatus] = useState<HostStatus>();
     const [pending, setPending] = useState<{ action: Action, since: number }>();
     const [error, setError] = useState<string>();
+    const dialog = useRef<HTMLDialogElement>(null);
 
     // Poll the status, but only while the page is visible.
     useEffect(() => {
@@ -64,10 +68,6 @@ export default function HostControl({ id, canWake, canSuspend }: { id: string, c
     }, [id, pending]);
 
     const trigger = async (action: Action) => {
-        if (action === 'suspend' && !window.confirm(`Suspend ${id}?`)) {
-            return;
-        }
-
         setError(undefined);
         setPending({ action, since: Date.now() });
 
@@ -90,7 +90,7 @@ export default function HostControl({ id, canWake, canSuspend }: { id: string, c
         action = 'suspend';
     }
 
-    const label = pending ? ACTIONS[pending.action].pending : status ?? 'unknown';
+    const label = pending ? ACTIONS[pending.action].pending : STATUS_LABELS[status ?? 'unknown'];
 
     let color = 'bg-slate-600';
     if (pending) {
@@ -99,19 +99,27 @@ export default function HostControl({ id, canWake, canSuspend }: { id: string, c
         color = 'bg-green-500';
     }
 
-    return <div className="flex items-center gap-3 text-sm text-slate-500">
-        {error && <span role="alert" className="text-red-400">{error}</span>}
+    return <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm text-slate-400">
+        {error && <span role="alert" className="text-right text-red-400">{error}</span>}
         {action && <button
             type="button"
-            className="flex items-center gap-1 text-slate-400 hover:text-slate-100 transition cursor-pointer"
-            onClick={() => trigger(action)}
+            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border border-cyan-900 hover:border-cyan-500 hover:text-slate-100 transition-all cursor-pointer"
+            onClick={() => action === 'suspend' ? dialog.current?.showModal() : trigger(action)}
         >
             <span aria-hidden="true" className="text-base/none! material-symbols-rounded">{ACTIONS[action].icon}</span>
             {ACTIONS[action].label}
         </button>}
         <span role="status" className="flex items-center gap-2">
-            <span aria-hidden="true" className={`size-2.5 rounded-full ${color}`} />
+            <span aria-hidden="true" className={`size-2 rounded-full ${color}`} />
             {label}
         </span>
+        {canSuspend && <ConfirmDialog
+            ref={dialog}
+            title={`Suspend ${id}?`}
+            text="Its services will be unavailable until you wake it up again."
+            confirm={ACTIONS.suspend.label}
+            icon={ACTIONS.suspend.icon}
+            onConfirm={() => trigger('suspend')}
+        />}
     </div>
 }
